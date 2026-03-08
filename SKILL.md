@@ -1,79 +1,79 @@
-# xiaohongshu_skills（小红书 XHSAgent）
+# xiaohongshu_skills (Xiaohongshu XHSAgent)
 
-本技能描述 **xiaohongshu_skills_cli.py** 的用法，用于在小红书 App 上执行打开、搜索、筛选、**抓取图文笔记列表与分享链接并输出 JSON**。
+This skill describes how to use **xiaohongshu_skills_cli.py** to open the Xiaohongshu app, search, apply filters, and **scrape image+text notes and their share links into JSON**.
 
-## 架构
+## Architecture
 
-- **XHSAgent** 继承 **MobileAgent**，使用 **UIAutomator**（底层为 **UIAutomatorAndroid**）。
-- 命令行入口：`xiaohongshu_skills_cli.py`；依赖见 `requirements.txt`（含 mobile_agent、uiautomator_android）。
+- **XHSAgent** extends **MobileAgent** and uses **UIAutomator** (backed by **UIAutomatorAndroid**).
+- CLI entry: `xiaohongshu_skills_cli.py`; see `requirements.txt` (includes mobile_agent, uiautomator_android).
 
-## 运行方式
+## How to run
 
-在仓库根目录（skills）或 xiaohongshu_skills 目录下均可（需保证 PYTHONPATH 含父目录或 mobile_agent/uiautomator_android）：
+From the repo root (skills) or from the `xiaohongshu_skills` directory (ensure PYTHONPATH includes parent or mobile_agent/uiautomator_android):
 
 ```bash
 python xiaohongshu_skills/xiaohongshu_skills_cli.py <command> [args]
-# 或
+# or
 PYTHONPATH=. python xiaohongshu_skills/xiaohongshu_skills_cli.py <command> [args]
 ```
 
-## 命令
+## Commands
 
-| 命令 | 说明 |
-|------|------|
-| `open` | 打开小红书（可选 `--stop` 先结束再启动） |
-| `ensure-search-page` | 打开小红书并进入搜索页 |
-| `search KEYWORD` | 在应用内搜索关键词 |
-| `dump-notes KEYWORD` | **完整流程**：搜索 → 筛选(图文/排序/发布时间) → 逐条进详情 → 分享复制链接 → press(back) 返回 → 输出 JSON（见下方参数） |
-| `get-note-click-targets` | 从当前搜索结果页解析可点击笔记位置（`--limit N`） |
-| `parse-search-result-xml FILE` | 解析本地搜索结果页 XML（无需设备） |
-| `parse-note-xml FILE` | 解析本地笔记详情 XML（无需设备） |
+| Command | Description |
+|---------|-------------|
+| `open` | Open Xiaohongshu (optional `--stop` to stop then start) |
+| `ensure-search-page` | Open Xiaohongshu and go to search page |
+| `search KEYWORD` | Search by keyword inside the app |
+| `dump-notes KEYWORD` | **Full flow**: search → filters (image+text / sort / publish time) → open each note → share & copy link → press(back) → output JSON (see options below) |
+| `get-note-click-targets` | Parse clickable note positions on current search result page (`--limit N`) |
+| `parse-search-result-xml FILE` | Parse local search result XML (no device) |
+| `parse-note-xml FILE` | Parse local note detail XML (no device) |
 
-## dump-notes 流程说明
+## dump-notes flow
 
-1. **open_app** → **ensure_search_page** → **search(keyword)** → **apply_filters**（排序、笔记类型=图文、发布时间，点击「收起」）。
-2. 本屏 **dump** 解析笔记卡片；按**海报大图中心**点击进入详情。
-3. 进入详情后：若**非图文**（视频/直播等，通过 XML 识别）则 **press(back)** 退出，不取链接。
-4. 图文笔记：**open_share_and_copy_link**（点击分享 → 复制链接）；剪贴板读取依次尝试：`cmd clipboard get-primary`、`content query --uri content://clipboard/clip`、**u2 d.clipboard**。
-5. **press(back)** 返回列表；重新 dump，按**标题**在当前页 XML 中查找下一条可点击位置，避免错点。
-6. 已点过的笔记（含重复链接、非图文）记入去重，下滑后不再点；当前页处理完后下滑，循环直到抓满 `--limit` 条或无新内容。
+1. **open_app** → **ensure_search_page** → **search(keyword)** → **apply_filters** (sort, note type=image+text, publish time; click "收起").
+2. **Dump** current screen and parse note cards; click by **poster image center** to open detail.
+3. In detail: if **not image+text** (video/live, detected via XML), **press(back)** and skip (no link).
+4. For image+text notes: **open_share_and_copy_link** (share → copy link); read clipboard via `cmd clipboard get-primary`, `content query --uri content://clipboard/clip`, or **u2 d.clipboard**.
+5. **press(back)** to return to list; dump again and find next click target by **title** in current XML to avoid wrong taps.
+6. Deduplicate visited notes (including duplicate links and non–image+text); after finishing current page, scroll and repeat until `--limit` is reached or no new content.
 
-## 通用参数
+## Global options
 
-- `--device` / `-d`：设备（Android 序列号或 `IP:port`），省略则自动检测。
-- `--json`：输出完整 JSON（含 `ok`/`result` 等），否则仅打印 result 或 ok。
+- `--device` / `-d`: Device (Android serial or `IP:port`); omit for auto-detect.
+- `--json`: Output full JSON (including `ok`/`result`); otherwise only print result or ok.
 
-## dump-notes 专用参数
+## dump-notes options
 
-- `keyword`：搜索关键词（必填）。
-- `--sort-by`：排序（综合 / 最新 / 最多点赞 / 最多评论），默认综合。
-- `--publish-time`：发布时间（不限 / 一天内 / 一周内 / 半年内），默认不限。
-- `--limit`：最多抓取条数，默认 20。
-- `--output` / `-o`：输出 JSON 文件路径。
+- `keyword`: Search keyword (required).
+- `--sort-by`: Sort (综合 / 最新 / 最多点赞 / 最多评论); default 综合.
+- `--publish-time`: Publish time (不限 / 一天内 / 一周内 / 半年内); default 不限.
+- `--limit`: Max notes to scrape (default 20).
+- `--output` / `-o`: Output JSON file path.
 
-## 示例
+## Examples
 
 ```bash
-# 打开小红书
+# Open Xiaohongshu
 python xiaohongshu_skills/xiaohongshu_skills_cli.py open
 
-# 进入搜索页
+# Go to search page
 python xiaohongshu_skills/xiaohongshu_skills_cli.py ensure-search-page
 
-# 搜索
+# Search
 python xiaohongshu_skills/xiaohongshu_skills_cli.py search 3CE
 
-# 完整流程：搜索「3CE」→ 筛选图文 → 抓取 20 条笔记 → 输出 notes.json
+# Full flow: search "3CE" → filter image+text → scrape 20 notes → output notes.json
 python xiaohongshu_skills/xiaohongshu_skills_cli.py dump-notes 3CE --limit 20 --output notes.json
 
-# 仅解析当前页可点击笔记位置
+# Only parse clickable note positions on current page
 python xiaohongshu_skills/xiaohongshu_skills_cli.py get-note-click-targets --limit 10
 
-# 解析本地 XML（无需设备）
+# Parse local XML (no device)
 python xiaohongshu_skills/xiaohongshu_skills_cli.py parse-search-result-xml xiaohongshu_skills/mocks/search_result.xml
 python xiaohongshu_skills/xiaohongshu_skills_cli.py parse-note-xml xiaohongshu_skills/mocks/note.xml
 ```
 
-## 依赖
+## Dependencies
 
-见 `requirements.txt`（含 mobile_agent、uiautomator_android 等）。设备需已运行 atx-agent（通常 `python -m uiautomator2 init` 一次即可）。
+See `requirements.txt` (includes mobile_agent, uiautomator_android, etc.). Device must have atx-agent (usually `python -m uiautomator2 init` once).
