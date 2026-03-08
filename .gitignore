@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+*.swp
+*.swo
+.3ce.json.swp
+3ce.json
