@@ -1,0 +1,5 @@
+# xiaohongshu_skills 依赖（与 pdd_skills 相同）
+# 在仓库根下执行：pip install -e ./mobile_agent -e ./uiautomator_android
+# 或从本目录：pip install -r requirements.txt
+-e ../mobile_agent
+-e ../uiautomator_android
